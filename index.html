@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Chat Website</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial;
+}
+
+body{
+    background:#0f0f0f;
+    color:white;
+    height:100vh;
+}
+
+/* LOGIN PAGE */
+
+#authPage{
+    width:100%;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.authBox{
+    background:#1c1c1c;
+    padding:30px;
+    border-radius:15px;
+    width:320px;
+    text-align:center;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+
+.authBox h1{
+    margin-bottom:20px;
+}
+
+.authBox p{
+    color:#aaa;
+    margin-bottom:15px;
+    font-size:14px;
+}
+
+.authBox input{
+    width:100%;
+    padding:12px;
+    margin:10px 0;
+    border:none;
+    border-radius:10px;
+    background:#2d2d2d;
+    color:white;
+}
+
+.authBox button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    background:#00aaff;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.authBox button:hover{
+    background:#0088cc;
+}
+
+/* CHAT PAGE */
+
+#chatPage{
+    display:none;
+    height:100vh;
+    flex-direction:column;
+}
+
+.topbar{
+    background:#181818;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid #333;
+}
+
+.topbar button{
+    padding:8px 15px;
+    border:none;
+    border-radius:8px;
+    background:red;
+    color:white;
+    cursor:pointer;
+}
+
+#messages{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+}
+
+.message{
+    background:#222;
+    padding:10px 15px;
+    margin-bottom:10px;
+    border-radius:12px;
+    max-width:70%;
+}
+
+.message strong{
+    color:#00aaff;
+}
+
+.sendBox{
+    display:flex;
+    padding:15px;
+    background:#181818;
+    border-top:1px solid #333;
+}
+
+.sendBox input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#2d2d2d;
+    color:white;
+}
+
+.sendBox button{
+    margin-left:10px;
+    padding:12px 20px;
+    border:none;
+    border-radius:10px;
+    background:#00aaff;
+    color:white;
+    cursor:pointer;
+}
+
+.sendBox button:hover{
+    background:#0088cc;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="authPage">
+    <div class="authBox">
+        <h1>Sign Up / Login</h1>
+        <p>Enter username (don't use real name)</p>
+
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+
+        <button onclick="signup()">Sign Up</button>
+        <button onclick="login()">Login</button>
+    </div>
+</div>
+
+<!-- CHAT PAGE -->
+<div id="chatPage">
+    <div class="topbar">
+        <h2 id="welcomeText">Welcome</h2>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="sendBox">
+        <input type="text" id="messageInput" placeholder="Type message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+// SIGN UP
+function signup(){
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    if(username === "" || password === ""){
+        alert("Fill everything");
+        return;
+    }
+
+    localStorage.setItem("chatUsername", username);
+    localStorage.setItem("chatPassword", password);
+
+    alert("Account created!");
+}
+
+// LOGIN
+function login(){
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    let savedUser = localStorage.getItem("chatUsername");
+    let savedPass = localStorage.getItem("chatPassword");
+
+    if(username === savedUser && password === savedPass){
+        localStorage.setItem("loggedIn", "true");
+
+        openChat();
+    }else{
+        alert("Wrong username or password");
+    }
+}
+
+// OPEN CHAT
+function openChat(){
+    document.getElementById("authPage").style.display = "none";
+    document.getElementById("chatPage").style.display = "flex";
+
+    let username = localStorage.getItem("chatUsername");
+
+    document.getElementById("welcomeText").innerText =
+        "Welcome, " + username;
+}
+
+// AUTO LOGIN CHECK
+window.onload = function(){
+    if(localStorage.getItem("loggedIn") === "true"){
+        openChat();
+    }
+
+    loadMessages();
+}
+
+// SEND MESSAGE
+function sendMessage(){
+    let input = document.getElementById("messageInput");
+    let text = input.value;
+
+    if(text === "") return;
+
+    let username = localStorage.getItem("chatUsername");
+
+    let messages = JSON.parse(localStorage.getItem("chatMessages")) || [];
+
+    messages.push({
+        user: username,
+        text: text
+    });
+
+    localStorage.setItem("chatMessages", JSON.stringify(messages));
+
+    input.value = "";
+
+    loadMessages();
+}
+
+// LOAD MESSAGES
+function loadMessages(){
+    let messagesDiv = document.getElementById("messages");
+
+    if(!messagesDiv) return;
+
+    let messages = JSON.parse(localStorage.getItem("chatMessages")) || [];
+
+    messagesDiv.innerHTML = "";
+
+    messages.forEach(msg => {
+        messagesDiv.innerHTML += `
+            <div class="message">
+                <strong>${msg.user}</strong><br>
+                ${msg.text}
+            </div>
+        `;
+    });
+
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+// LIVE UPDATE
+setInterval(loadMessages, 1000);
+
+// LOGOUT
+function logout(){
+    localStorage.removeItem("loggedIn");
+    location.reload();
+}
+</script>
+
+</body>
+</html>
